@@ -1,7 +1,7 @@
 From c0b37c7633ea4b2fba965003999476b9ff7c9ed5 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Wed, 18 Nov 2026 12:42:09 +0300
-Subject: [PATCH 4/4] SystemUI: allow disabling software rounded corner
+Subject: [PATCH 4/5] SystemUI: allow disabling software rounded corner
  overlays
 
 displays with physical rounded corners still need non-zero
