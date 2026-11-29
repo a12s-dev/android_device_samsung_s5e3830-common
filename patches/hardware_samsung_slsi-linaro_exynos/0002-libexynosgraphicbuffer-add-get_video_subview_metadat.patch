@@ -1,7 +1,7 @@
-From 4e3ecd5b19654ad5b5659f27e8a2dc4ffe07d84a Mon Sep 17 00:00:00 2001
+From acb2836902dab076178afec76ec40517da014831 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 16:17:41 +0300
-Subject: [PATCH 2/2] libexynosgraphicbuffer: add get_video_subview_metadata_fd
+Subject: [PATCH 2/3] libexynosgraphicbuffer: add get_video_subview_metadata_fd
 
 the stock exynos 850 codec2 components import this symbol and fail to
 load against the source library. the stock implementation only returns
@@ -13,7 +13,7 @@ load against the source library. the stock implementation only returns
  3 files changed, 9 insertions(+)
 
 diff --git a/libexynosgraphicbuffer/gralloc3/exynos_graphicbuffer_meta.cpp b/libexynosgraphicbuffer/gralloc3/exynos_graphicbuffer_meta.cpp
-index c65b7fda15e3..a05a0f8a0298 100644
+index c65b7fd..a05a0f8 100644
 --- a/libexynosgraphicbuffer/gralloc3/exynos_graphicbuffer_meta.cpp
 +++ b/libexynosgraphicbuffer/gralloc3/exynos_graphicbuffer_meta.cpp
 @@ -249,6 +249,10 @@ int ExynosGraphicBufferMeta::get_video_metadata_fd(buffer_handle_t hnd) {
@@ -28,7 +28,7 @@ index c65b7fda15e3..a05a0f8a0298 100644
  void *ExynosGraphicBufferMeta::get_video_metadata_roiinfo(buffer_handle_t hnd) {
      UNUSED(hnd);
 diff --git a/libexynosgraphicbuffer/gralloc4/exynos_graphicbuffer_meta.cpp b/libexynosgraphicbuffer/gralloc4/exynos_graphicbuffer_meta.cpp
-index 943d047b17f4..f8438a6d6f37 100644
+index 943d047..f8438a6 100644
 --- a/libexynosgraphicbuffer/gralloc4/exynos_graphicbuffer_meta.cpp
 +++ b/libexynosgraphicbuffer/gralloc4/exynos_graphicbuffer_meta.cpp
 @@ -101,6 +101,10 @@ int ExynosGraphicBufferMeta::get_video_metadata_fd(buffer_handle_t hnd) {
@@ -43,7 +43,7 @@ index 943d047b17f4..f8438a6d6f37 100644
  /* shared_metadata lives behind the gralloc3 attr_region that the vendor blobs read */
  static constexpr size_t kSharedMetadataOffset = private_handle_t::kAttrPrefix;
 diff --git a/libexynosgraphicbuffer/include/ExynosGraphicBufferCore.h b/libexynosgraphicbuffer/include/ExynosGraphicBufferCore.h
-index b3a7211bb8ed..a75fe07c8e3c 100644
+index b3a7211..a75fe07 100644
 --- a/libexynosgraphicbuffer/include/ExynosGraphicBufferCore.h
 +++ b/libexynosgraphicbuffer/include/ExynosGraphicBufferCore.h
 @@ -130,6 +130,7 @@ class ExynosGraphicBufferMeta {
@@ -55,5 +55,5 @@ index b3a7211bb8ed..a75fe07c8e3c 100644
      static int set_dataspace(buffer_handle_t hnd, android_dataspace_t dataspace);
      static uint64_t get_metadata_size(buffer_handle_t);
 -- 
-2.56.0
+2.43.0
 
