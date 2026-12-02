@@ -39,8 +39,6 @@ BOARD_KERNEL_SEPARATED_DTBO := true
 # Dynamic partitions
 BOARD_SUPER_PARTITION_GROUPS := group_basic
 
--include vendor/lineage/config/BoardConfigReservedSize.mk
-
 # Filesystem
 BOARD_CACHEIMAGE_FILE_SYSTEM_TYPE := ext4
 BOARD_ODMIMAGE_FILE_SYSTEM_TYPE := erofs
@@ -83,7 +81,6 @@ DONT_DEXPREOPT_PREBUILTS := false
 
 # Kernel
 BOARD_KERNEL_IMAGE_NAME := Image
-TARGET_KERNEL_CLANG_PATH := $(abspath prebuilts/clang/kernel/linux-x86/clang-r450784d)
 
 # Partitions
 BOARD_USES_METADATA_PARTITION := true
@@ -124,7 +121,6 @@ VENDOR_SECURITY_PATCH := 2026-05-05
 # SELinux
 BOARD_SEPOLICY_TEE_FLAVOR := teegris
 include device/samsung_slsi/sepolicy/sepolicy.mk
-include device/lineage/sepolicy/exynos/sepolicy.mk
 
 BOARD_VENDOR_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/vendor
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(COMMON_PATH)/sepolicy/private
@@ -155,8 +151,3 @@ BOARD_HOSTAPD_DRIVER := NL80211
 BOARD_HOSTAPD_PRIVATE_LIB := lib_driver_cmd_slsi
 WIFI_HAL_INTERFACE_COMBINATIONS := {{{STA}, 1}, {{AP}, 1}, {{P2P}, 1}}
 WIFI_HIDL_FEATURE_DUAL_INTERFACE := true
-
-# GApps
-ifneq ($(wildcard vendor/gapps/arm64/arm64-vendor.mk),)
-PRODUCT_COPY_FILES := $(filter-out vendor/addons/%gms_fsverity_cert.der,$(PRODUCT_COPY_FILES))
-endif

@@ -1,26 +1,18 @@
-From 47e20dd8eef689c6343f396f9811c0e80a4d192b Mon Sep 17 00:00:00 2001
+From 9d2aa986d400c12113f221485d0506585cef80b9 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
-Date: Sun, 29 Nov 2026 16:14:56 +0300
+Date: Wed, 2 Dec 2026 15:08:43 +0000
 Subject: [PATCH 5/5] wallpaper: fit the portrait crop to the display 1:1
 
-the exynos 850 dpu can't scale layers, so a wallpaper that needs a
-crop zoom always falls back to gpu composition on the home screen.
-the cropper only downsamples and takes the smallest sample size over
-all orientations, so the portrait crop almost never matches the screen.
-
-take the sample size from the portrait crop, allow upscaling small
-images and keep the crop a few pixels larger than the display, then
-snap the remaining sub-percent zoom in the wallpaper controller to 1.
 ---
- .../server/wallpaper/WallpaperCropper.java    | 44 +++++++++++++------
+ .../server/wallpaper/WallpaperCropper.java    | 43 +++++++++++++------
  .../server/wm/WallpaperController.java        |  4 +-
- 2 files changed, 33 insertions(+), 15 deletions(-)
+ 2 files changed, 32 insertions(+), 15 deletions(-)
 
 diff --git a/services/core/java/com/android/server/wallpaper/WallpaperCropper.java b/services/core/java/com/android/server/wallpaper/WallpaperCropper.java
-index 7e94614058ef..54bf0d7fd55a 100644
+index fb7db6110..86a89f78a 100644
 --- a/services/core/java/com/android/server/wallpaper/WallpaperCropper.java
 +++ b/services/core/java/com/android/server/wallpaper/WallpaperCropper.java
-@@ -659,18 +659,29 @@ public class WallpaperCropper {
+@@ -654,18 +654,29 @@ public class WallpaperCropper {
                      || cropHint.width() > GLHelper.getMaxTextureSize();
  
              float sampleSize = Float.MAX_VALUE;
@@ -60,17 +52,16 @@ index 7e94614058ef..54bf0d7fd55a 100644
 +                    sampleSize = Math.min(sampleSize, sampleSizeForThisOrientation);
 +                }
              }
-             // If the total crop has more width or height than either the max texture size,
-             // twice the largest display dimension, or the largest useful runtime zoomed
-@@ -682,8 +693,13 @@ public class WallpaperCropper {
+             // If the total crop has more width or height than either the max texture size
+             // or twice the largest display dimension, downsample the image
+@@ -675,8 +686,12 @@ public class WallpaperCropper {
+             float minimumSampleSize = Math.max(1f, Math.max(
                      (float) cropHint.height() / maxCropSize,
                      (float) cropHint.width() / maxCropSize));
-             float runtimeSampleSize = getMaxZoomCropSampleSize(cropHint);
--            sampleSize = Math.max(sampleSize, Math.max(minimumSampleSize, runtimeSampleSize));
+-            sampleSize = Math.max(sampleSize, minimumSampleSize);
 -            needScale = sampleSize > 1f;
-+            float maxSampleSize = Math.max(minimumSampleSize, runtimeSampleSize);
-+            if (maxSampleSize > 1f) {
-+                sampleSize = Math.max(sampleSize, maxSampleSize);
++            if (minimumSampleSize > 1f) {
++                sampleSize = Math.max(sampleSize, minimumSampleSize);
 +            }
 +            // a few pixels larger than the display, rounding must not leave it smaller
 +            if (fitPortrait) sampleSize *= 0.999f;
@@ -79,10 +70,10 @@ index 7e94614058ef..54bf0d7fd55a 100644
              if (DEBUG_CROP) {
                  Slog.v(TAG, "crop: w=" + cropHint.width() + " h=" + cropHint.height());
 diff --git a/services/core/java/com/android/server/wm/WallpaperController.java b/services/core/java/com/android/server/wm/WallpaperController.java
-index c00c91d6fd42..93c129968f7a 100644
+index f68137d1c..8eb12da4e 100644
 --- a/services/core/java/com/android/server/wm/WallpaperController.java
 +++ b/services/core/java/com/android/server/wm/WallpaperController.java
-@@ -302,9 +302,11 @@ class WallpaperController {
+@@ -304,9 +304,11 @@ class WallpaperController {
           * The values cropZoom, cropOffsetX and cropOffsetY are only used if multiCrop is true.
           * Zoom and offsets to be applied in order to show wallpaperFrame on screen.
           */
@@ -96,5 +87,5 @@ index c00c91d6fd42..93c129968f7a 100644
          // The dimensions of the frame, without the additional width or height for parallax.
          float w = scaleHeight ? frameHeight * screenRatio : frameWidth;
 -- 
-2.56.0
+2.43.0
 

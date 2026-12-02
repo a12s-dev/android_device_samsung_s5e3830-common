@@ -1,20 +1,16 @@
-From 55330def6c161c8409095dffab3d18b985d295e3 Mon Sep 17 00:00:00 2001
+From 8b6958999667dbd831c3bc4c4b0af6a732e64b48 Mon Sep 17 00:00:00 2001
 From: Langsdorff <131063968+clangsdorff@users.noreply.github.com>
-Date: Mon, 16 Nov 2026 15:10:50 +0300
+Date: Wed, 2 Dec 2026 15:08:43 +0000
 Subject: [PATCH 3/5] display: support camera light sensor fallback
 
-devices without a hardware light sensor cannot drive aosp auto
-brightness on their own. allow AutomaticBrightnessController to bind a
-configured system service when mLightSensor is null and feed lux samples
-from the front camera.
 ---
  core/res/res/values/config.xml                |   4 +
  core/res/res/values/symbols.xml               |   1 +
- .../AutomaticBrightnessController.java        | 136 +++++++++++++++++-
- 3 files changed, 134 insertions(+), 7 deletions(-)
+ .../AutomaticBrightnessController.java        | 124 +++++++++++++++++-
+ 3 files changed, 123 insertions(+), 6 deletions(-)
 
 diff --git a/core/res/res/values/config.xml b/core/res/res/values/config.xml
-index c1e8a7a47263..cb94af534587 100644
+index 2f3a7b0d8..b87ad9913 100644
 --- a/core/res/res/values/config.xml
 +++ b/core/res/res/values/config.xml
 @@ -5208,6 +5208,10 @@
@@ -29,10 +25,10 @@ index c1e8a7a47263..cb94af534587 100644
          This service must be trusted, as it can be activated without explicit consent of the user.
          See android.service.rotationresolver.RotationResolverService.
 diff --git a/core/res/res/values/symbols.xml b/core/res/res/values/symbols.xml
-index 9be70a39eac5..c1102ffad3f6 100644
+index d9777ab2e..4afa93aca 100644
 --- a/core/res/res/values/symbols.xml
 +++ b/core/res/res/values/symbols.xml
-@@ -4294,6 +4294,7 @@
+@@ -4321,6 +4321,7 @@
    <java-symbol type="string" name="config_defaultWallpaperEffectsGenerationService" />
    <java-symbol type="string" name="config_defaultMusicRecognitionService" />
    <java-symbol type="string" name="config_defaultAttentionService" />
@@ -41,7 +37,7 @@ index 9be70a39eac5..c1102ffad3f6 100644
    <java-symbol type="string" name="config_defaultSystemCaptionsManagerService" />
    <java-symbol type="string" name="config_defaultAmbientContextDetectionService" />
 diff --git a/services/core/java/com/android/server/display/AutomaticBrightnessController.java b/services/core/java/com/android/server/display/AutomaticBrightnessController.java
-index 858299ba2cd0..438352b11c83 100644
+index 83f1b298e..8f1e54ba5 100644
 --- a/services/core/java/com/android/server/display/AutomaticBrightnessController.java
 +++ b/services/core/java/com/android/server/display/AutomaticBrightnessController.java
 @@ -28,7 +28,10 @@ import android.app.ActivityTaskManager;
@@ -54,10 +50,10 @@ index 858299ba2cd0..438352b11c83 100644
 +import android.content.ServiceConnection;
  import android.content.pm.ApplicationInfo;
  import android.content.pm.PackageManager;
- import android.hardware.Sensor;
-@@ -38,12 +41,15 @@ import android.hardware.SensorManager;
- import android.hardware.display.BrightnessConfiguration;
+ import android.database.ContentObserver;
+@@ -40,12 +43,15 @@ import android.hardware.display.BrightnessConfiguration;
  import android.hardware.display.DisplayManagerInternal.DisplayPowerRequest;
+ import android.net.Uri;
  import android.os.Handler;
 +import android.os.IBinder;
  import android.os.Looper;
@@ -68,10 +64,10 @@ index 858299ba2cd0..438352b11c83 100644
  import android.os.SystemClock;
  import android.os.Trace;
 +import android.os.UserHandle;
+ import android.provider.Settings;
  import android.util.EventLog;
  import android.util.IndentingPrintWriter;
- import android.util.MathUtils;
-@@ -114,6 +120,10 @@ public class AutomaticBrightnessController {
+@@ -118,6 +124,10 @@ public class AutomaticBrightnessController {
      private static final int MSG_RUN_UPDATE = 6;
      private static final int MSG_INVALIDATE_PAUSED_SHORT_TERM_MODEL = 7;
  
@@ -82,7 +78,7 @@ index 858299ba2cd0..438352b11c83 100644
      // Callbacks for requesting updates to the display's power state
      private final Callbacks mCallbacks;
  
-@@ -123,6 +133,12 @@ public class AutomaticBrightnessController {
+@@ -127,6 +137,12 @@ public class AutomaticBrightnessController {
      // The light sensor, or null if not available or needed.
      private final Sensor mLightSensor;
  
@@ -95,7 +91,7 @@ index 858299ba2cd0..438352b11c83 100644
      // The mapper to translate ambient lux to screen brightness in the range [0, 1.0].
      @NonNull
      private BrightnessMappingStrategy mCurrentBrightnessMapper;
-@@ -371,6 +387,13 @@ public class AutomaticBrightnessController {
+@@ -376,6 +392,13 @@ public class AutomaticBrightnessController {
              mLightSensor = lightSensor;
          }
  
@@ -109,37 +105,15 @@ index 858299ba2cd0..438352b11c83 100644
          mActivityTaskManager = ActivityTaskManager.getService();
          mPackageManager = mContext.getPackageManager();
          mTaskStackListener = new TaskStackListenerImpl();
-@@ -498,6 +521,7 @@ public class AutomaticBrightnessController {
+@@ -509,6 +532,7 @@ public class AutomaticBrightnessController {
  
      public void stop() {
          setLightSensorEnabled(false);
 +        unbindCameraLight();
+         mSettingsObserver.stop();
      }
  
-     public boolean hasUserDataPoints() {
-@@ -547,10 +571,18 @@ public class AutomaticBrightnessController {
- 
-     private void handleSettingsChange(boolean autoBrightnessOneShot) {
-         if (mAutoBrightnessOneShot && !autoBrightnessOneShot) {
--            mSensorManager.registerListener(mLightSensorListener, mLightSensor,
--                    mCurrentLightSensorRate * 1000, mHandler);
-+            if (mLightSensor != null) {
-+                mSensorManager.registerListener(mLightSensorListener, mLightSensor,
-+                        mCurrentLightSensorRate * 1000, mHandler);
-+            } else if (mCameraLightComponent != null) {
-+                setCameraLightEnabled(true);
-+            }
-         } else if (!mAutoBrightnessOneShot && autoBrightnessOneShot) {
--            mSensorManager.unregisterListener(mLightSensorListener);
-+            if (mLightSensor != null) {
-+                mSensorManager.unregisterListener(mLightSensorListener);
-+            } else if (mCameraLightComponent != null) {
-+                setCameraLightEnabled(false);
-+            }
-         }
-         mAutoBrightnessOneShot = autoBrightnessOneShot;
-     }
-@@ -661,6 +693,10 @@ public class AutomaticBrightnessController {
+@@ -663,6 +687,10 @@ public class AutomaticBrightnessController {
          pw.println("--------------------------------------");
          ipw.println("mLightSensor=" + mLightSensor);
          ipw.println("mLightSensorEnabled=" + mLightSensorEnabled);
@@ -150,7 +124,7 @@ index 858299ba2cd0..438352b11c83 100644
          ipw.println("mLightSensorEnableTime=" + TimeUtils.formatUptime(mLightSensorEnableTime));
          ipw.println("mCurrentLightSensorRate=" + mCurrentLightSensorRate);
          ipw.println("mAmbientLux=" + mAmbientLux);
-@@ -738,8 +774,12 @@ public class AutomaticBrightnessController {
+@@ -740,8 +768,12 @@ public class AutomaticBrightnessController {
                  mLightSensorEnableTime = mClock.uptimeMillis();
                  mCurrentLightSensorRate = mInitialLightSensorRate;
                  registerForegroundAppUpdater();
@@ -165,7 +139,7 @@ index 858299ba2cd0..438352b11c83 100644
                  return true;
              }
          } else if (mLightSensorEnabled) {
-@@ -756,7 +796,11 @@ public class AutomaticBrightnessController {
+@@ -758,7 +790,11 @@ public class AutomaticBrightnessController {
              mCurrentLightSensorRate = -1;
              mHandler.removeMessages(MSG_UPDATE_AMBIENT_LUX);
              unregisterForegroundAppUpdater();
@@ -178,20 +152,22 @@ index 858299ba2cd0..438352b11c83 100644
          }
          return false;
      }
-@@ -1067,7 +1111,11 @@ public class AutomaticBrightnessController {
-             mCallbacks.updateBrightness();
-         }
-         if (mAutoBrightnessOneShot) {
+@@ -793,9 +829,11 @@ public class AutomaticBrightnessController {
+                         "currentRate=" + lightSensorRate);
+             }
+             mCurrentLightSensorRate = lightSensorRate;
 -            mSensorManager.unregisterListener(mLightSensorListener);
+-            mSensorManager.registerListener(mLightSensorListener, mLightSensor,
+-                    lightSensorRate * 1000, mHandler);
 +            if (mLightSensor != null) {
 +                mSensorManager.unregisterListener(mLightSensorListener);
-+            } else if (mCameraLightComponent != null) {
-+                setCameraLightEnabled(false);
++                mSensorManager.registerListener(mLightSensorListener, mLightSensor,
++                        lightSensorRate * 1000, mHandler);
 +            }
          }
      }
  
-@@ -1450,6 +1498,80 @@ public class AutomaticBrightnessController {
+@@ -1458,6 +1496,80 @@ public class AutomaticBrightnessController {
          }
      }
  

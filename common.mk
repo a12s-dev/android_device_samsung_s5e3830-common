@@ -230,12 +230,10 @@ PRODUCT_PACKAGES += \
     CarrierSettingsS5e3830Overlay \
     ContactsOverlay \
     FrameworkResOverlay \
-    LineageSDKOverlay \
     NavigationBarNoHintOverlay \
     SettingsOverlay \
     SystemUIOverlay \
     TelephonyOverlay \
-    UpdaterOverlay \
     WifiOverlay
 
 PRODUCT_COPY_FILES += \
@@ -307,8 +305,15 @@ PRODUCT_PACKAGES += \
 # OTA
 AB_OTA_UPDATER := false
 
-PRODUCT_SYSTEM_EXT_PROPERTIES += \
-    lineage.updater.uri=https://raw.githubusercontent.com/clangsdorff/ota/main/{device}/{incr}.json
+# Exclude unused Lineage-only subdirs in hardware/samsung and hardware/google/pixel
+# (vendor/aospa provides vendor.lineage.health-service.default without hardware/lineage/interfaces or lineage-sdk)
+PRODUCT_SOURCE_ROOT_DIRS += \
+    -hardware/samsung/aidl/livedisplay \
+    -hardware/samsung/aidl/powershare \
+    -hardware/samsung/aidl/touch \
+    -hardware/samsung/packages/AdvancedDisplay \
+    -hardware/samsung/packages/Doze \
+    -hardware/google/pixel/touch
 
 # Partitions
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
