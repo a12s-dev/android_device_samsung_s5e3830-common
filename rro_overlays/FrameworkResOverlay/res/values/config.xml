@@ -23,7 +23,6 @@
     <string name="config_mainBuiltInDisplayCutout">M 0,0 H -25.6 V 22.75555555555556 H 25.6 V 0 H 0 Z @dp</string>
     <bool name="config_supportAudioSourceUnprocessed">false</bool>
     <bool name="config_showNavigationBar">true</bool>
-    <bool name="config_supportDoubleTapWake">true</bool>
     <bool name="config_supportSystemNavigationKeys">true</bool>
     <bool name="config_device_volte_available">true</bool>
     <bool name="config_device_vt_available">true</bool>
