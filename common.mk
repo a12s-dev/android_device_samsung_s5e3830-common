@@ -181,13 +181,9 @@ PRODUCT_PACKAGES += \
 
 # RIL
 PRODUCT_PACKAGES += \
-    apns-conf.xml.s5e3830 \
     cbd \
     secril_config_svc \
     sehradiomanager
-
-PRODUCT_ARTIFACT_PATH_REQUIREMENT_ALLOWED_LIST += \
-    system/etc/apns-conf.xml
 
 # Sensors
 PRODUCT_PACKAGES += \
@@ -313,6 +309,7 @@ PRODUCT_SOURCE_ROOT_DIRS += \
     -hardware/samsung/aidl/touch \
     -hardware/samsung/packages/AdvancedDisplay \
     -hardware/samsung/packages/Doze \
+    -hardware/google/pixel/powershare \
     -hardware/google/pixel/touch
 
 # Partitions

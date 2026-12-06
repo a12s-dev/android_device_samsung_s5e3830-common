@@ -153,3 +153,11 @@ ro.vendor.vibrator_hal.texture_tick_duration=10
 
 # Factory Reset Protection
 ro.frp.pst=/dev/block/by-name/persistent
+
+# Smooth QS & blur frame pacing (RenderEngine GLES + triple buffering + unsignaled latch)
+debug.renderengine.backend=skiaglthreaded
+ro.surface_flinger.max_frame_buffer_acquired_buffers=3
+debug.sf.enable_gl_backpressure=1
+debug.sf.latch_unsignaled=1
+debug.sf.auto_latch_unsignaled=true
+ro.surface_flinger.use_content_detection_for_refresh_rate=false
