@@ -10,33 +10,34 @@ as hidl 1.2.
 also add missing syscalls needed by exynos blobs to the arm and arm64
 seccomp policies.
 ---
- aidl/codec2/Android.bp                        | 18 +++++--
- ...droid.software.media.c2-default-arm.policy | 30 +++++++++++
- ...oid.software.media.c2-default-arm64.policy | 29 +++++++++++
- aidl/codec2/vendor.cpp                        | 51 ++++++++++++++++---
- 4 files changed, 117 insertions(+), 11 deletions(-)
+ aidl/codec2/Android.bp                             | 19 ++++++--
+ .../android.software.media.c2-default-arm.policy   | 30 +++++++++++++
+ .../android.software.media.c2-default-arm64.policy | 29 ++++++++++++
+ aidl/codec2/vendor.cpp                             | 51 ++++++++++++++++++----
+ 4 files changed, 118 insertions(+), 11 deletions(-)
 
 diff --git a/aidl/codec2/Android.bp b/aidl/codec2/Android.bp
-index f40c39e..7a8da16 100644
+index f40c39e..d308fa1 100644
 --- a/aidl/codec2/Android.bp
 +++ b/aidl/codec2/Android.bp
-@@ -27,9 +27,12 @@ cc_binary {
+@@ -27,9 +27,13 @@ cc_binary {
  // legacy_default0 -> For devices that already have a c2@1.0 service in their vendor (QTI c2, Samsung hardware c2 etc.)
  // legacy_default -> For devices without a c2 service in their vendor
  //
 -    vintf_fragments: select(soong_config_variable("samsungCodec2Vars", "c2_instance_type"), {
 -        any @ fragment: ["samsung_media_c2_" + fragment + ".xml"],
 -        default: ["samsung_media_c2_default.xml"],
-+    vintf_fragments: select(soong_config_variable("samsungCodec2Vars", "uses_exynos_component_store"), {
-+        true: [],
-+        default: select(soong_config_variable("samsungCodec2Vars", "c2_instance_type"), {
-+            any @ fragment: ["samsung_media_c2_" + fragment + ".xml"],
-+            default: ["samsung_media_c2_default.xml"],
-+        }),
++    vintf_fragments: select((
++        soong_config_variable("samsungCodec2Vars", "uses_exynos_component_store"),
++        soong_config_variable("samsungCodec2Vars", "c2_instance_type"),
++    ), {
++        (true, default): [],
++        (default, any @ fragment): ["samsung_media_c2_" + fragment + ".xml"],
++        (default, default): ["samsung_media_c2_default.xml"],
      }),
  
      defaults: [
-@@ -52,11 +55,20 @@ cc_binary {
+@@ -52,11 +56,20 @@ cc_binary {
      }) + select(soong_config_variable("samsungCodec2Vars", "uses_legacy_component_store"), {
          true: ["libcodec2_hidl@1.0"],
          default: [],
